@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>JS X MAIL</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f0f1a;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+  }
+
+  .logo { font-size: 52px; margin-bottom: 8px; animation: float 2s ease-in-out infinite alternate; }
+  @keyframes float { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+  h1 { font-size: 22px; font-weight: 800; color: #e8e8ff; letter-spacing: 1px; }
+  .sub { font-size: 13px; color: #7777aa; margin-bottom: 28px; }
+
+  /* ── Input Box ── */
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 20px 16px;
+    margin-bottom: 16px;
+  }
+
+  .card label {
+    display: block;
+    font-size: 12px;
+    color: #8888bb;
+    margin-bottom: 6px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .input-single {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.07);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    font-family: monospace;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .input-single:focus {
+    border-color: #4facfe;
+    background: rgba(79,172,254,0.08);
+  }
+  .input-single::placeholder { color: #555577; }
+
+  .hint {
+    margin-top: 8px;
+    font-size: 11px;
+    color: #555577;
+    line-height: 1.6;
+  }
+  .hint span { color: #7777bb; }
+
+  /* ── Buttons ── */
+  .btn-group {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.12s, filter 0.12s;
+    letter-spacing: 0.3px;
+  }
+  .btn:active { transform: scale(0.96); filter: brightness(0.85); }
+
+  .btn-blue  { background: linear-gradient(135deg, #1e90ff, #0050cc); color: #fff; box-shadow: 0 4px 20px rgba(30,144,255,0.35); }
+  .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; box-shadow: 0 4px 20px rgba(34,197,94,0.3); }
+  .btn-red   { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; box-shadow: 0 4px 20px rgba(239,68,68,0.3); }
+
+  /* ── Result ── */
+  .result {
+    width: 100%;
+    max-width: 440px;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.9;
+    display: none;
+  }
+  .result.success { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.35); }
+  .result.error   { background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.35);  }
+  .result.show    { display: block; }
+  .result .lbl    { color: #8888bb; font-size: 11px; }
+  .result .val    { color: #fff; font-weight: 700; word-break: break-all; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: #222244; color: #fff;
+    padding: 10px 24px; border-radius: 30px;
+    font-size: 14px; transition: transform 0.25s;
+    z-index: 999; white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="logo">📧</div>
+<h1>JS X MAIL</h1>
+<p class="sub">OTP / Code Fetcher</p>
+
+<!-- Single line input -->
+<div class="card">
+  <label>📋 এক লাইনে সব তথ্য দিন</label>
+  <input
+    class="input-single"
+    id="singleInput"
+    type="text"
+    placeholder="email|password|refresh_token|client_id"
+    autocomplete="off"
+    autocorrect="off"
+    spellcheck="false"
+  >
+  <p class="hint">
+    ফরম্যাট: <span>email | password | refresh_token | client_id</span><br>
+    উদাহরণ: <span>john@hotmail.com|Pass123|M.C502...|9e5f94bc...</span>
+  </p>
+</div>
+
+<!-- Buttons -->
+<div class="btn-group">
+  <button class="btn btn-blue" onclick="doMailSet()">📧 Mail Set</button>
+  <button class="btn btn-red"  onclick="doMailClear()">🗑 Mail Clear</button>
+  <button class="btn btn-green" id="getBtn" onclick="doGetCode()">
+    <div class="spinner" id="spin"></div>
+    <span id="getLabel">🔢 Get Code</span>
+  </button>
+</div>
+
+<!-- Result -->
+<div class="result" id="result"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+// Load saved data
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem('jsxmail') || 'null'); } catch(e){}
+if (saved && saved.raw) {
+  document.getElementById('singleInput').value = saved.raw;
+}
+
+function toast(msg, ms=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function parseInput() {
+  const val = document.getElementById('singleInput').value.trim();
+  const parts = val.split('|').map(p => p.trim());
+  if (parts.length !== 4) return null;
+  const [email, password, token, client] = parts;
+  if (!email.includes('@')) return null;
+  if (token.length < 5) return null;
+  if (client.length < 3) return null;
+  return { email, password, token, client, raw: val };
+}
+
+function doMailSet() {
+  const data = parseInput();
+  if (!data) {
+    toast('❌ সঠিক ফরম্যাটে দিন');
+    return;
+  }
+  localStorage.setItem('jsxmail', JSON.stringify(data));
+  saved = data;
+  toast('✅ তথ্য সেভ হয়েছে!');
+  tg.sendData(JSON.stringify({
+    action: 'mail_set',
+    email: data.email,
+    password: data.password,
+    token: data.token,
+    client: data.client
+  }));
+}
+
+function doMailClear() {
+  localStorage.removeItem('jsxmail');
+  saved = null;
+  document.getElementById('singleInput').value = '';
+  document.getElementById('result').className = 'result';
+  toast('🗑 তথ্য মুছে ফেলা হয়েছে');
+  tg.sendData(JSON.stringify({ action: 'mail_clear' }));
+}
+
+function doGetCode() {
+  const data = parseInput() || saved;
+  if (!data) {
+    toast('❌ আগে Mail Set করুন');
+    return;
+  }
+  document.getElementById('spin').style.display = 'block';
+  document.getElementById('getLabel').textContent = 'লোড হচ্ছে...';
+  document.getElementById('getBtn').disabled = true;
+
+  tg.sendData(JSON.stringify({
+    action: 'get_code',
+    email: data.email,
+    token: data.token,
+    client: data.client
+  }));
+
+  setTimeout(() => {
+    document.getElementById('spin').style.display = 'none';
+    document.getElementById('getLabel').textContent = '🔢 Get Code';
+    document.getElementById('getBtn').disabled = false;
+    toast('✅ Request পাঠানো হয়েছে!');
+  }, 2500);
+}
+</script>
+</body>
+</html>
