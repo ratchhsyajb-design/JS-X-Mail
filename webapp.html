@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>JS X MAIL Bot</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--tg-theme-bg-color, #1a1a2e);
+    color: var(--tg-theme-text-color, #ffffff);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 30px;
+  }
+
+  .logo {
+    font-size: 48px;
+    margin-bottom: 6px;
+    animation: bounce 1.5s infinite alternate;
+  }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-8px); }
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    color: #e0e0ff;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #aaaacc;
+    margin-bottom: 24px;
+  }
+
+  /* ── Input Panel ── */
+  .panel {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .panel.active { display: block; }
+  .panel label {
+    display: block;
+    font-size: 12px;
+    color: #aaaacc;
+    margin-bottom: 4px;
+    margin-top: 10px;
+  }
+  .panel input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+  }
+  .panel input:focus {
+    border-color: #4facfe;
+    background: rgba(79,172,254,0.1);
+  }
+
+  /* ── Buttons Grid ── */
+  .btn-grid {
+    width: 100%;
+    max-width: 420px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .btn-grid .btn-full { grid-column: 1 / -1; }
+
+  .btn {
+    padding: 16px 10px;
+    border: none;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    letter-spacing: 0.3px;
+  }
+  .btn:active {
+    transform: scale(0.95);
+    filter: brightness(0.9);
+  }
+
+  /* কালার থিম — ছবির মতো */
+  .btn-blue   { background: linear-gradient(135deg, #1e90ff, #0055cc); color: #fff; }
+  .btn-green  { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
+  .btn-red    { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
+
+  /* ── Result Box ── */
+  .result-box {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.4);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 18px;
+    display: none;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .result-box.error {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.4);
+  }
+  .result-box.active { display: block; }
+  .result-box .row { margin-bottom: 4px; }
+  .result-box .label { color: #aaaacc; font-size: 12px; }
+  .result-box .value { color: #fff; font-weight: 600; word-break: break-all; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #333355;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 30px;
+    font-size: 14px;
+    transition: transform 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .spinner {
+    width: 18px; height: 18px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="logo">📧</div>
+<h1>JS X MAIL Bot</h1>
+<p class="subtitle">OTP / Code Fetcher</p>
+
+<!-- Mail Set Input Panel -->
+<div class="panel" id="mailPanel">
+  <label>📧 Email</label>
+  <input type="email" id="inputEmail" placeholder="your@hotmail.com">
+  <label>🔑 Password</label>
+  <input type="password" id="inputPass" placeholder="Password">
+  <label>🔄 Refresh Token</label>
+  <input type="text" id="inputToken" placeholder="M.C502_BAY...">
+  <label>🆔 Client ID</label>
+  <input type="text" id="inputClient" placeholder="9e5f94bc-...">
+</div>
+
+<!-- রঙিন বাটন -->
+<div class="btn-grid">
+  <button class="btn btn-blue" onclick="handleMailSet()">
+    <span>📧</span> Mail Set
+  </button>
+  <button class="btn btn-red" onclick="handleMailClear()">
+    <span>🗑</span> Mail Clear
+  </button>
+  <button class="btn btn-green btn-full" onclick="handleGetCode()" id="getCodeBtn">
+    <div class="spinner" id="spinner"></div>
+    <span id="getCodeText">🔢 Get Code</span>
+  </button>
+</div>
+
+<!-- Result Box -->
+<div class="result-box" id="resultBox"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  // ── State ──
+  let savedData = JSON.parse(localStorage.getItem('mailData') || 'null');
+  let panelOpen = false;
+
+  function showToast(msg, ms = 2500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  // ── Mail Set ──
+  function handleMailSet() {
+    const panel = document.getElementById('mailPanel');
+    panelOpen = !panelOpen;
+    panel.classList.toggle('active', panelOpen);
+
+    if (!panelOpen) {
+      // Save ও send
+      const email  = document.getElementById('inputEmail').value.trim();
+      const pass   = document.getElementById('inputPass').value.trim();
+      const token  = document.getElementById('inputToken').value.trim();
+      const client = document.getElementById('inputClient').value.trim();
+
+      if (!email || !pass || !token || !client) {
+        showToast('❌ সব ঘর পূরণ করুন');
+        panelOpen = true;
+        panel.classList.add('active');
+        return;
+      }
+      savedData = { email, pass, token, client };
+      localStorage.setItem('mailData', JSON.stringify(savedData));
+      showToast('✅ তথ্য সেভ হয়েছে!');
+      tg.sendData(JSON.stringify({ action: 'mail_set', email, pass, token, client }));
+    }
+  }
+
+  // ── Mail Clear ──
+  function handleMailClear() {
+    localStorage.removeItem('mailData');
+    savedData = null;
+    document.getElementById('inputEmail').value = '';
+    document.getElementById('inputPass').value = '';
+    document.getElementById('inputToken').value = '';
+    document.getElementById('inputClient').value = '';
+    document.getElementById('resultBox').classList.remove('active');
+    showToast('🗑 তথ্য মুছে ফেলা হয়েছে');
+    tg.sendData(JSON.stringify({ action: 'mail_clear' }));
+  }
+
+  // ── Get Code ──
+  async function handleGetCode() {
+    if (!savedData) {
+      showToast('❌ আগে Mail Set করুন');
+      return;
+    }
+
+    // Loading state
+    document.getElementById('spinner').style.display = 'block';
+    document.getElementById('getCodeText').textContent = 'লোড হচ্ছে...';
+    document.getElementById('getCodeBtn').disabled = true;
+
+    tg.sendData(JSON.stringify({ action: 'get_code', ...savedData }));
+
+    // 3 সেকেন্ড পর reset (বট থেকে result আসবে chat-এ)
+    setTimeout(() => {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('getCodeText').textContent = '🔢 Get Code';
+      document.getElementById('getCodeBtn').disabled = false;
+      showToast('✅ Code request পাঠানো হয়েছে!');
+    }, 3000);
+  }
+
+  // Prefill if saved
+  if (savedData) {
+    document.getElementById('inputEmail').value  = savedData.email  || '';
+    document.getElementById('inputPass').value   = savedData.pass   || '';
+    document.getElementById('inputToken').value  = savedData.token  || '';
+    document.getElementById('inputClient').value = savedData.client || '';
+  }
+</script>
+</body>
+</html>
